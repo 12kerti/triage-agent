@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -10,6 +11,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
+
+# Load API key from Streamlit secrets (cloud) or .env (local)
+if hasattr(st, "secrets") and "LLM_API_KEY" in st.secrets:
+    os.environ["LLM_API_KEY"] = st.secrets["LLM_API_KEY"]
 
 from app.agent import run_triage
 from app.schemas import TriageReport
