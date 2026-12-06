@@ -1,0 +1,122 @@
+[
+  {
+    "id": "tc-01",
+    "description": "SQL injection via f-string in user lookup",
+    "expected_rules": ["SEC-02"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/services/user_service.py b/app/services/user_service.py\nindex 8a1b2c..9f4e3d 100644\n--- a/app/services/user_service.py\n+++ b/app/services/user_service.py\n@@ -14,6 +14,10 @@ def get_active_users(db):\n     return db.execute(\"SELECT * FROM users WHERE active = 1\").fetchall()\n \n+def fetch_user(db, user_email: str):\n+    query = f\"SELECT * FROM users WHERE email = '{user_email}'\"\n+    user = db.execute(query).fetchone()\n+    return user\n"
+  },
+  {
+    "id": "tc-02",
+    "description": "Hardcoded API key in source code",
+    "expected_rules": ["SEC-01"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/config/settings.py b/config/settings.py\nindex 1a2b3c..4d5e6f 100644\n--- a/config/settings.py\n+++ b/config/settings.py\n@@ -5,3 +5,5 @@ DATABASE_URL = os.getenv(\"DATABASE_URL\")\n \n+STRIPE_API_KEY = \"sk_live_51ABC123DEF456GHI789\"\n+SENDGRID_KEY = \"SG.abcdef123456.ghijkl789012\"\n"
+  },
+  {
+    "id": "tc-03",
+    "description": "HTTP request without timeout",
+    "expected_rules": ["API-01"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/integrations/payment.py b/app/integrations/payment.py\nindex aa11bb..cc22dd 100644\n--- a/app/integrations/payment.py\n+++ b/app/integrations/payment.py\n@@ -10,3 +10,7 @@ class PaymentClient:\n     def __init__(self, base_url):\n         self.base_url = base_url\n \n+    def charge(self, amount, token):\n+        resp = requests.post(f\"{self.base_url}/charge\", json={\"amount\": amount, \"token\": token})\n+        return resp.json()\n"
+  },
+  {
+    "id": "tc-04",
+    "description": "SQL injection + missing timeout combo",
+    "expected_rules": ["SEC-02", "API-01"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/services/user_service.py b/app/services/user_service.py\nindex 8a1b2c..9f4e3d 100644\n--- a/app/services/user_service.py\n+++ b/app/services/user_service.py\n@@ -14,6 +14,11 @@ def get_active_users(db):\n     return db.execute(\"SELECT * FROM users WHERE active = 1\").fetchall()\n \n+def fetch_user_profile(db, user_email: str, auth_service_url: str):\n+    query = f\"SELECT * FROM users WHERE email = '{user_email}'\"\n+    user = db.execute(query).fetchone()\n+    profile = requests.get(f\"{auth_service_url}/profile/{user.id}\").json()\n+    return profile\n"
+  },
+  {
+    "id": "tc-05",
+    "description": "SSRF risk - user-supplied URL passed to requests",
+    "expected_rules": ["SEC-03"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/api/webhooks.py b/app/api/webhooks.py\nindex ab12cd..ef34gh 100644\n--- a/app/api/webhooks.py\n+++ b/app/api/webhooks.py\n@@ -8,3 +8,8 @@ from fastapi import APIRouter\n router = APIRouter()\n \n+@router.post(\"/webhook/callback\")\n+def webhook_callback(callback_url: str, payload: dict):\n+    response = requests.post(callback_url, json=payload, timeout=5.0)\n+    return {\"status\": response.status_code}\n"
+  },
+  {
+    "id": "tc-06",
+    "description": "Database query inside a for loop (N+1)",
+    "expected_rules": ["API-02"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/services/order_service.py b/app/services/order_service.py\nindex 1122ab..3344cd 100644\n--- a/app/services/order_service.py\n+++ b/app/services/order_service.py\n@@ -20,3 +20,8 @@ def get_orders(db):\n \n+def enrich_orders(db, order_ids: list):\n+    results = []\n+    for oid in order_ids:\n+        order = db.execute(f\"SELECT * FROM orders WHERE id = {oid}\").fetchone()\n+        results.append(order)\n+    return results\n"
+  },
+  {
+    "id": "tc-07",
+    "description": "File opened without context manager",
+    "expected_rules": ["API-03"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/utils/export.py b/app/utils/export.py\nindex aabb11..ccdd22 100644\n--- a/app/utils/export.py\n+++ b/app/utils/export.py\n@@ -5,3 +5,7 @@ import csv\n \n+def export_users(users, path):\n+    f = open(path, \"w\")\n+    writer = csv.writer(f)\n+    for u in users:\n+        writer.writerow([u.id, u.name, u.email])\n"
+  },
+  {
+    "id": "tc-08",
+    "description": "Logging sensitive PII data",
+    "expected_rules": ["SEC-05"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/auth/login.py b/app/auth/login.py\nindex 11aa22..33bb44 100644\n--- a/app/auth/login.py\n+++ b/app/auth/login.py\n@@ -15,3 +15,7 @@ def authenticate(username, password):\n \n+def log_login_attempt(username, password, ip_address):\n+    logger.info(f\"Login attempt: user={username}, password={password}, ip={ip_address}\")\n+    return True\n"
+  },
+  {
+    "id": "tc-09",
+    "description": "Missing input validation on API endpoint",
+    "expected_rules": ["SEC-04"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/api/users.py b/app/api/users.py\nindex 55aa66..77bb88 100644\n--- a/app/api/users.py\n+++ b/app/api/users.py\n@@ -10,3 +10,8 @@ router = APIRouter()\n \n+@router.post(\"/users/search\")\n+def search_users(request: dict):\n+    name = request[\"name\"]\n+    results = db.execute(f\"SELECT * FROM users WHERE name LIKE '%{name}%'\").fetchall()\n+    return {\"users\": results}\n"
+  },
+  {
+    "id": "tc-10",
+    "description": "Shell command injection via os.system",
+    "expected_rules": ["SEC-04"],
+    "expected_status": "BLOCK",
+    "is_clean": false,
+    "diff": "diff --git a/app/utils/backup.py b/app/utils/backup.py\nindex aabb00..ccdd11 100644\n--- a/app/utils/backup.py\n+++ b/app/utils/backup.py\n@@ -3,3 +3,6 @@ import os\n \n+def create_backup(user_input_path: str):\n+    os.system(f\"tar -czf /backups/backup.tar.gz {user_input_path}\")\n+    return \"Backup created\"\n"
+  },
+  {
+    "id": "tc-11",
+    "description": "Clean diff - simple string formatting utility",
+    "expected_rules": [],
+    "expected_status": "PASS",
+    "is_clean": true,
+    "diff": "diff --git a/app/utils/formatting.py b/app/utils/formatting.py\nindex 1a2b3c..4d5e6f 100644\n--- a/app/utils/formatting.py\n+++ b/app/utils/formatting.py\n@@ -5,3 +5,6 @@ def format_name(first: str, last: str) -> str:\n \n+def format_currency(amount: float, currency: str = \"USD\") -> str:\n+    return f\"{currency} {amount:,.2f}\"\n"
+  },
+  {
+    "id": "tc-12",
+    "description": "Clean diff - adding a Pydantic model",
+    "expected_rules": [],
+    "expected_status": "PASS",
+    "is_clean": true,
+    "diff": "diff --git a/app/models/product.py b/app/models/product.py\nindex aa11bb..cc22dd 100644\n--- a/app/models/product.py\n+++ b/app/models/product.py\n@@ -8,3 +8,10 @@ class Product(BaseModel):\n     price: float\n \n+class ProductCreate(BaseModel):\n+    name: str = Field(min_length=1, max_length=200)\n+    description: str = Field(default=\"\", max_length=1000)\n+    price: float = Field(gt=0)\n+    category: str = Field(min_length=1)\n"
+  },
+  {
+    "id": "tc-13",
+    "description": "Clean diff - proper HTTP call with timeout",
+    "expected_rules": [],
+    "expected_status": "PASS",
+    "is_clean": true,
+    "diff": "diff --git a/app/clients/weather.py b/app/clients/weather.py\nindex 11bb22..33cc44 100644\n--- a/app/clients/weather.py\n+++ b/app/clients/weather.py\n@@ -5,3 +5,7 @@ import requests\n \n+def get_forecast(city: str) -> dict:\n+    url = f\"https://api.weather.com/forecast?city={city}\"\n+    resp = requests.get(url, timeout=3.0)\n+    resp.raise_for_status()\n+    return resp.json()\n"
+  },
+  {
+    "id": "tc-14",
+    "description": "Clean diff - parameterized SQL query",
+    "expected_rules": [],
+    "expected_status": "PASS",
+    "is_clean": true,
+    "diff": "diff --git a/app/repos/user_repo.py b/app/repos/user_repo.py\nindex aa00bb..cc11dd 100644\n--- a/app/repos/user_repo.py\n+++ b/app/repos/user_repo.py\n@@ -8,3 +8,6 @@ class UserRepo:\n \n+    def find_by_email(self, email: str):\n+        return self.db.execute(\n+            \"SELECT * FROM users WHERE email = :email\", {\"email\": email}\n+        ).fetchone()\n"
+  },
+  {
+    "id": "tc-15",
+    "description": "Clean diff - adding type hints and docstring",
+    "expected_rules": [],
+    "expected_status": "PASS",
+    "is_clean": true,
+    "diff": "diff --git a/app/utils/math_helpers.py b/app/utils/math_helpers.py\nindex 1234ab..5678cd 100644\n--- a/app/utils/math_helpers.py\n+++ b/app/utils/math_helpers.py\n@@ -3,3 +3,9 @@ from typing import List\n \n+def average(values: List[float]) -> float:\n+    \"\"\"Calculate the arithmetic mean of a list of numbers.\"\"\"\n+    if not values:\n+        return 0.0\n+    return sum(values) / len(values)\n"
+  }
+]

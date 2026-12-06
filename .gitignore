@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+.env
+vector_store.json
+chroma_db/
+eval_results.json
+.idea/
+.vscode/
+*.egg-info/
+dist/
+build/
