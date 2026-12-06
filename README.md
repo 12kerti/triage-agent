@@ -1,6 +1,6 @@
 # Code Triage Agent
 
-> **[Live Demo](https://12kerti-triage-agent.streamlit.app)** — Try it now! Paste any git diff and get an instant code review.
+> **[Live Demo](https://triage-agent-ps7z35tktf93seybd3zayk.streamlit.app/)** — Try it now! Paste any git diff and get an instant code review.
 
 An AI-powered code review agent that automatically triages pull request diffs against company engineering rules. It uses RAG (Retrieval-Augmented Generation) with vector search, LLM tool calling, structured JSON output, and a deterministic hallucination guardrail.
 
